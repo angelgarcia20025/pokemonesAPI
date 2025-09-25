@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokédex Sencilla</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: linear-gradient(135deg, #0d1b2a, #1b263b);
+            color: #e0e1dd;
+            min-height: 100vh;
+        }
+
+        .contenedor {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+        }
+
+        header h1 {
+            margin-bottom: 5px;
+            font-size: 2.5rem;
+        }
+        
+        .autor {
+            font-style: italic;
+            font-size: 1rem;
+            color: #778da9;
+            margin-bottom: 20px;
+        }
+
+        #busqueda {
+            width: 50%;
+            padding: 12px;
+            border-radius: 25px;
+            border: 2px solid #415a77;
+            background-color: #1b263b;
+            color: #e0e1dd;
+            font-size: 1rem;
+        }
+
+        #busqueda::placeholder {
+            color: #778da9;
+        }
+
+
+        #pokedex {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        .tarjeta {
+            background-color: #415a77;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .tarjeta:hover {
+            transform: translateY(-10px);
+        }
+
+        .tarjeta img {
+            width: 120px;
+            height: 120px;
+            cursor: pointer;
+        }
+
+        .tarjeta p {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-transform: capitalize;
+        }
+
+        .paginacion {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 40px 0;
+        }
+
+        .paginacion button {
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: #778da9;
+            color: #e0e1dd;
+            transition: background-color 0.3s;
+        }
+
+        .paginacion button:hover {
+            background-color: #e0e1dd;
+            color: #0d1b2a;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Mi Pokédex</h1>
+        <p class="autor">Realizado por Angel Garcia</p>
+        <input type="text" id="busqueda" placeholder="Buscar Pokémon por nombre...">
+    </header>
+
+    <main id="pokedex" class="contenedor"></main>
+
+    <nav class="paginacion">
+        <button id="anterior">Anterior</button>
+        <button id="siguiente">Siguiente</button>
+    </nav>
+
+    <script>
+        // Elementos del DOM
+        const pokedex = document.getElementById('pokedex');
+        const busqueda = document.getElementById('busqueda');
+        const btnAnterior = document.getElementById('anterior');
+        const btnSiguiente = document.getElementById('siguiente');
+
+        // Variables para la paginación
+        let limite = 20;
+        let offset = 0;
+
+        // Función para traer los datos de la API
+        const obtenerPokes = async () => {
+            try {
+                pokedex.innerHTML = '<p style="text-align: center; grid-column: 1 / -1;">Cargando...</p>';
+
+                const res = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limite}&offset=${offset}`);
+                const datos = await res.json();
+                
+                const listaFinal = [];
+
+                for (const poke of datos.results) {
+                    const resPoke = await fetch(poke.url);
+                    const datoPoke = await resPoke.json();
+                    listaFinal.push(datoPoke);
+                }
+                
+                mostrarPokes(listaFinal);
+
+            } catch (error) {
+                console.error('Hubo un error:', error);
+                pokedex.innerHTML = '<p style="text-align: center; color: red;">Error al cargar los Pokémon.</p>';
+            }
+        };
+
+        // Función que crea las tarjetas de los Pokémon en el HTML
+        const mostrarPokes = (pokes) => {
+            pokedex.innerHTML = ''; 
+
+            pokes.forEach(poke => {
+                const tarjeta = document.createElement('div');
+                tarjeta.classList.add('tarjeta');
+
+                const img = document.createElement('img');
+                img.src = poke.sprites.front_default;
+                img.alt = poke.name;
+                img.addEventListener('click', () => {
+                    window.open(img.src, '_blank');
+                });
+
+                const nombre = document.createElement('p');
+                nombre.textContent = poke.name;
+
+                tarjeta.appendChild(img);
+                tarjeta.appendChild(nombre);
+                pokedex.appendChild(tarjeta);
+            });
+        };
+
+        // Lógica para el campo de búsqueda
+        busqueda.addEventListener('input', () => {
+            const termino = busqueda.value.toLowerCase();
+            const tarjetas = document.querySelectorAll('.tarjeta');
+
+            tarjetas.forEach(tarjeta => {
+                const nombre = tarjeta.querySelector('p').textContent.toLowerCase();
+                if (nombre.includes(termino)) {
+                    tarjeta.style.display = 'block';
+                } else {
+                    tarjeta.style.display = 'none';
+                }
+            });
+        });
+
+        // Lógica para los botones de paginación
+        btnSiguiente.addEventListener('click', () => {
+            offset += limite;
+            obtenerPokes();
+        });
+
+        btnAnterior.addEventListener('click', () => {
+            if (offset > 0) { 
+                offset -= limite;
+                obtenerPokes();
+            }
+        });
+
+        // Carga inicial de los Pokémon
+        obtenerPokes();
+    </script>
+</body>
+</html>
